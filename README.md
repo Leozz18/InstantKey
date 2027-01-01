@@ -1,10 +1,21 @@
 # INSTANT KEY — Digital Game Marketplace
 
 Marketplace e-commerce per la distribuzione automatizzata di chiavi digitali di videogiochi.
-Consegna istantanea garantita in **meno di 5 secondi** dal pagamento.
+La chiave viene assegnata automaticamente subito dopo la conferma del pagamento.
+
+**I pagamenti sono simulati:** il progetto è didattico e non elabora transazioni reali.
 
 > Progetto didattico full-stack basato sullo stack tecnologico definito nella documentazione ufficiale del progetto:
 > **Laravel 11 + React 18 + Inertia.js + TailwindCSS + MariaDB/SQLite**.
+
+## Autori
+
+Progetto scolastico realizzato in coppia. La suddivisione segue la cronologia dei commit.
+
+| Autore | Contributi principali |
+|--------|-----------------------|
+| **Leonardo Oian** ([Leozz18](https://github.com/Leozz18)) | Base full-stack iniziale (catalogo, carrello, checkout, consegna delle chiavi, schema del database), passaggio a MariaDB, tema grafico e integrazione di React Bits |
+| **Antonio** ([Antonio3732](https://github.com/Antonio3732)) | Gestione admin di prodotti, chiavi e ticket, supporto multilingua IT/EN, storico delle risposte ai ticket, correzioni a carrello e codici sconto |
 
 ---
 
@@ -44,6 +55,11 @@ Consegna istantanea garantita in **meno di 5 secondi** dal pagamento.
 - Pannello dashboard con statistiche (ricavi, ordini, utenti, chiavi)
 - Lista ultimi ordini e prodotti con stock basso
 - Alert per ticket aperti
+- Gestione prodotti (creazione, modifica, eliminazione) e aggiunta di chiavi al pool
+- Gestione ticket, con risposta all'utente e sostituzione della chiave
+
+### Lingue
+- Interfaccia in italiano e inglese, con selettore nell'header
 
 ---
 
@@ -158,10 +174,10 @@ Il cuore del progetto è la pipeline di consegna chiave automatizzata implementa
 1. L'utente conferma il pagamento (`POST /checkout`).
 2. `CheckoutController` apre una transazione DB, crea l'`Order` e gli `OrderItems` (senza chiave assegnata).
 3. Si simula la conferma del pagamento (Stripe/PayPal/Demo).
-4. `KeyDeliveryService::deliverKeys()` blocca con `lockForUpdate()` una chiave dal pool, la marca come `sold`, e collega `key_id` all'`OrderItem`. Se il pool è esaurito, l'intera transazione rollback.
+4. `KeyDeliveryService::deliverKeys()` blocca con `lockForUpdate()` una chiave dal pool, la marca come `sold`, e collega `key_id` all'`OrderItem`. L'assegnazione è atomica: se manca anche una sola chiave, nessuna viene assegnata.
 5. L'utente viene reindirizzato sulla pagina ordine dove può copiare la chiave.
 
-In caso di chiave non funzionante, il `TicketController` permette all'utente di aprire un ticket; `KeyDeliveryService::replaceKey()` può assegnare una nuova chiave dal pool.
+In caso di chiave non funzionante, il `TicketController` permette all'utente di aprire un ticket; dal pannello admin, `KeyDeliveryService::replaceKey()` può assegnare una nuova chiave dal pool.
 
 ---
 
@@ -204,7 +220,7 @@ Conforme alla documentazione, le seguenti feature sono **previste** ma non imple
 - Meilisearch + Laravel Scout per ricerca full-text
 - Code di lavoro (Laravel Queues + Supervisor)
 - Cache Redis
-- Pannello admin completo (CRUD prodotti/chiavi/ordini)
+- Gestione degli ordini dal pannello admin
 - Pipeline CI/CD GitHub Actions
 
 ---
@@ -214,10 +230,6 @@ Conforme alla documentazione, le seguenti feature sono **previste** ma non imple
 ```bash
 # Reset completo del database con dati demo
 php artisan migrate:fresh --seed
-
-# Aggiungi più chiavi a uno specifico prodotto via tinker
-php artisan tinker
->>> App\Models\KeyStock::factory()->count(50)->create(['product_id' => 1]);
 
 # Pulizia cache
 php artisan optimize:clear
